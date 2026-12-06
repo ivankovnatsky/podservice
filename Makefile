@@ -1,17 +1,17 @@
 .PHONY: dev
 dev:
-	nix develop --extra-experimental-features flakes --extra-experimental-features nix-command
+	uv sync
 
 .PHONY: serve
 serve:
 	@echo "Starting Pod Service..."
 	@echo "Feed URL: http://localhost:8083/feed.xml"
 	@echo "Submit URLs at: http://localhost:8083"
-	@nix develop --command python -m podservice serve --config config.example.yaml
+	@uv run python -m podservice serve --config config.example.yaml
 
 .PHONY: info
 info:
-	@nix develop --command python -m podservice info --config config.example.yaml
+	@uv run python -m podservice info --config config.example.yaml
 
 .PHONY: clean
 clean:
@@ -30,11 +30,11 @@ clean-data:
 
 .PHONY: test
 test:
-	@nix develop --command pytest tests/
+	@uv run pytest tests/
 
 .PHONY: format
 format:
-	@nix develop --command treefmt
+	@treefmt
 
 ARCHITECTURE_DIR ?= /tmp
 ARCHITECTURE_SVG := $(ARCHITECTURE_DIR)/PodserviceArchitecture.svg
@@ -45,10 +45,10 @@ ARCHITECTURE_HTML := $(ARCHITECTURE_DIR)/PodserviceArchitecture.html
 architecture: $(ARCHITECTURE_SVG) $(ARCHITECTURE_PNG) $(ARCHITECTURE_HTML)
 
 $(ARCHITECTURE_SVG): README.md mermaid.json Makefile
-	@awk '/^```mermaid/ { inside=1; next } inside && /^```/ { exit } inside { print }' README.md | nix develop --command mmdc -i - -o "$@" -t default -b white -c mermaid.json -w 1800 -H 1100
+	@awk '/^```mermaid/ { inside=1; next } inside && /^```/ { exit } inside { print }' README.md | mmdc -i - -o "$@" -t default -b white -c mermaid.json -w 1800 -H 1100
 
 $(ARCHITECTURE_PNG): README.md mermaid.json Makefile
-	@awk '/^```mermaid/ { inside=1; next } inside && /^```/ { exit } inside { print }' README.md | nix develop --command mmdc -i - -o "$@" -t default -b white -c mermaid.json -w 1800 -H 1100 -s 2
+	@awk '/^```mermaid/ { inside=1; next } inside && /^```/ { exit } inside { print }' README.md | mmdc -i - -o "$@" -t default -b white -c mermaid.json -w 1800 -H 1100 -s 2
 
 $(ARCHITECTURE_HTML): $(ARCHITECTURE_SVG) Makefile
 	@printf '%s\n' \
@@ -66,13 +66,6 @@ architecture-open: architecture
 		*) echo "Unsupported platform: $$(uname -s)"; exit 1 ;; \
 	esac
 
-.PHONY: update
-update:
-	$(eval LATEST_COMMIT := $(shell gh api repos/NixOS/nixpkgs/commits/master --jq '.sha'))
-	@echo "Updating nixpkgs to $(LATEST_COMMIT)"
-	@sed 's|nixpkgs.url = "github:NixOS/nixpkgs/.*"|nixpkgs.url = "github:NixOS/nixpkgs/$(LATEST_COMMIT)"|' flake.nix > flake.nix.tmp
-	@mv flake.nix.tmp flake.nix
-
 .PHONY: bump
 bump:
 	$(eval LATEST_RELEASE := $(shell gh release list -L 1 | awk '{print $$1}' | sed 's/v//'))
@@ -80,6 +73,7 @@ bump:
 	@echo "Updating version to $(NEXT_RELEASE_VERSION)"
 	@sed 's/version = ".*"/version = "$(NEXT_RELEASE_VERSION)"/' pyproject.toml > pyproject.toml.tmp
 	@mv pyproject.toml.tmp pyproject.toml
+	@uv lock
 
 .PHONY: release
 release:
@@ -95,7 +89,7 @@ help:
 	@echo "Pod Service - Development Commands"
 	@echo ""
 	@echo "Development:"
-	@echo "  make dev          - Enter nix development shell"
+	@echo "  make dev          - Create .venv with uv sync"
 	@echo "  make serve        - Start service"
 	@echo "  make info         - Show service configuration"
 	@echo ""
@@ -107,6 +101,5 @@ help:
 	@echo "  make architecture-open - Generate and open temporary architecture media"
 	@echo ""
 	@echo "Release:"
-	@echo "  make update       - Update pinned nixpkgs to latest master"
 	@echo "  make bump         - Bump version"
 	@echo "  make release      - Create new release"

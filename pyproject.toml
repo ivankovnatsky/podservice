@@ -14,13 +14,16 @@ dependencies = [
     "flasgger",
     "pika",
     "kafka-python",
-    "yt-dlp",
+    "yt-dlp[default]",
     "PyYAML",
     "requests",
     "click",
     "Pillow",
     "boto3",
 ]
+
+[dependency-groups]
+dev = ["pytest"]
 
 [project.urls]
 Homepage = "https://github.com/ivankovnatsky/podservice"

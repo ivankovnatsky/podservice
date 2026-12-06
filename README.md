@@ -26,7 +26,14 @@ them through a podcast feed compatible with Apple Podcasts and other players.
 
 ## Quick start
 
-Start RabbitMQ, then run the service from its Nix development environment:
+Install the development tools with Homebrew:
+
+```bash
+brew install uv ffmpeg ruff treefmt prettier mermaid-cli
+```
+
+Python dependencies (including yt-dlp) are managed by uv from `pyproject.toml`
+and `uv.lock`. Start RabbitMQ, then run the service:
 
 ```bash
 make serve
@@ -266,10 +273,10 @@ The main classes are `PodService`, `PodcastServer`, `EpisodeService`,
 make serve   # Run with config.example.yaml
 make info    # Show resolved configuration
 make test    # Run the test suite
-make format  # Format and lint Python files
+make format  # treefmt: ruff for Python, prettier for Markdown
 make architecture       # Generate architecture SVG, PNG, and HTML under /tmp
 make architecture-open  # Generate and open the full-screen viewer
-make dev     # Enter the Nix development shell
+make dev     # Create .venv with uv sync
 ```
 
 Direct CLI equivalents:
@@ -294,8 +301,8 @@ and service-management examples.
 - Inspect `podservice.downloads.dead` for jobs that exhausted their retries.
 - Check the `audio/` and `metadata/` directories when the feed is missing an
   episode.
-- Run `ffmpeg -version` and `yt-dlp <url>` from the development shell when a
-  source cannot be downloaded.
+- Run `ffmpeg -version` and `uv run yt-dlp <url>` when a source cannot be
+  downloaded.
 
 ## License
 
