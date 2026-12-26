@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from kafka import TopicPartition
-from kafka.errors import KafkaTimeoutError, NoBrokersAvailable
+from kafka.errors import KafkaConnectionError, KafkaTimeoutError
 
 from podservice.config import KafkaConfig
 from podservice.events import (
@@ -164,7 +164,7 @@ def test_publisher_delivers_persisted_lifecycle_event(tmp_path):
 
 def test_publisher_retains_outbox_when_kafka_is_unavailable(tmp_path):
     manager = Mock()
-    manager.ensure_topic.side_effect = NoBrokersAvailable()
+    manager.ensure_topic.side_effect = KafkaConnectionError()
     store = LifecycleEventStore(tmp_path / "events.sqlite3")
     publisher = KafkaLifecyclePublisher(kafka_config(), manager, store)
 

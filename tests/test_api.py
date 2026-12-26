@@ -6,6 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from werkzeug.datastructures import FileStorage, MultiDict
@@ -511,8 +512,10 @@ class TestAddURLWebForm:
         )
 
         assert response.status_code == 302
-        assert "success=1+URLs+queued+successfully" in response.location
-        assert "error=1+URL%28s%29+could+not+be+queued" in response.location or "error=1+URL(s)+could+not+be+queued" in response.location
+        assert parse_qs(urlsplit(response.location).query) == {
+            "success": ["1 URLs queued successfully"],
+            "error": ["1 URL(s) could not be queued"],
+        }
 
 
 class TestIndexEpisodes:
