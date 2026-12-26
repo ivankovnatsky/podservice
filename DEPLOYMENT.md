@@ -5,86 +5,23 @@ submitted media sources. Kafka is required when lifecycle events are enabled.
 Keep both brokers on the private network unless authentication and TLS are
 configured for remote access.
 
-## Flake integration
+## Installation
 
-Add podservice as an input:
+Install the `podservice` command with uv:
 
-```nix
-{
-  inputs.podservice = {
-    url = "github:ivankovnatsky/podservice";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-}
+```bash
+uv tool install git+https://github.com/ivankovnatsky/podservice.git
 ```
 
-Import the module into a NixOS configuration:
+Copy [`config.example.yaml`](config.example.yaml), then set the base URL, the
+storage directories, and the broker addresses. Start the service with that file:
 
-```nix
-{ inputs, ... }:
-
-{
-  imports = [ inputs.podservice.nixosModules.default ];
-
-  services.podservice = {
-    enable = true;
-    port = 8083;
-    host = "0.0.0.0";
-    baseUrl = "http://192.168.50.4:8083";
-    dataDir = "/var/lib/podservice";
-    audioDir = "/var/lib/podservice/audio";
-
-    podcast = {
-      title = "My Podcast";
-      description = "Audio podcast episodes";
-      author = "PodService";
-      language = "en-us";
-      category = "Technology";
-    };
-
-    rabbitmq = {
-      host = "127.0.0.1";
-      port = 5672;
-      managementPort = 15672;
-      username = "guest";
-      virtualHost = "/";
-      retryDelays = [ 30 300 1800 ];
-    };
-
-    kafka = {
-      enable = true;
-      bootstrapServers = [ "127.0.0.1:9092" ];
-      topic = "podservice.lifecycle";
-      consumerGroup = "podservice-dashboard";
-    };
-  };
-}
+```bash
+podservice serve --config /path/to/config.yaml
 ```
 
-The module configures podservice itself. RabbitMQ and, when enabled, Kafka must
-also run on the host or be supplied by another machine. Order podservice after
-their systemd units when they are managed on the same host.
-
-For nix-darwin, import `darwinModules.default` and use macOS storage paths:
-
-```nix
-{ inputs, ... }:
-
-{
-  imports = [ inputs.podservice.darwinModules.default ];
-
-  services.podservice = {
-    enable = true;
-    dataDir = "/Volumes/Storage/Data/.podservice";
-    audioDir = "/Volumes/Storage/Data/.podservice/audio";
-    rabbitmq.host = "127.0.0.1";
-  };
-}
-```
-
-The launchd daemon creates its storage directories before starting and writes
-stdout and stderr logs below `dataDir`. A complete configuration is available in
-[`nix/example-darwin-config.nix`](nix/example-darwin-config.nix).
+RabbitMQ and, when enabled, Kafka must be reachable from the host. When they run
+on the same host, start them before podservice.
 
 ## Usage
 
@@ -110,22 +47,14 @@ Endpoints:
 
 ## Service management
 
-```bash
-systemctl status podservice rabbitmq apache-kafka
-journalctl -u podservice -u rabbitmq -u apache-kafka -f
-```
-
-On nix-darwin:
-
-```bash
-sudo launchctl print system/org.nixos.podservice
-tail -f /Volumes/Storage/Data/.podservice/podservice.out.log
-```
+Run the command above as a systemd service or a launchd agent, with ffmpeg on
+its `PATH`. It logs to stdout and stderr: read them with `journalctl` under
+systemd, or set `StandardOutPath` and `StandardErrorPath` in the launchd plist.
 
 ## Persistent data
 
 ```text
-/var/lib/podservice/
+<data_dir>/
 ├── audio/       # Downloaded audio
 ├── db/          # Local database files
 │   └── podservice.sqlite3
@@ -136,9 +65,6 @@ tail -f /Volumes/Storage/Data/.podservice/podservice.out.log
 RabbitMQ stores queued jobs separately in its own data directory, while Kafka
 stores the lifecycle event log in its broker data directory. Include all three
 stores in the host's backup policy.
-
-On Darwin, the equivalent podservice layout is rooted at
-`/Volumes/Storage/Data/.podservice`.
 
 ## Troubleshooting
 

@@ -1,5 +1,5 @@
 [global]
-excludes = [".stfolder/**", "data/**", "result"]
+excludes = [".stfolder/**", "data/**"]
 
 [formatter.ruff]
 command = "ruff"

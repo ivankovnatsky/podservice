@@ -14,7 +14,6 @@ them through a podcast feed compatible with Apple Podcasts and other players.
 - RSS 2.0 feed with iTunes extensions
 - Direct audio upload and episode management
 - Swagger API documentation at `/apidocs/`
-- Nix package plus NixOS and nix-darwin service modules
 
 ## Requirements
 
@@ -289,10 +288,8 @@ podservice info --config config.example.yaml
 
 ## Deployment
 
-The flake exports the podservice package through `packages`, the NixOS module
-through `nixosModules.default`, and the nix-darwin module through
-`darwinModules.default`. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration
-and service-management examples.
+Install the package with uv and run it under launchd or systemd. See
+[DEPLOYMENT.md](DEPLOYMENT.md) for installation, configuration and logs.
 
 ## Troubleshooting
 

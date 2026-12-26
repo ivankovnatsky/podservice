@@ -38,10 +38,6 @@ ENV/
 .coverage
 htmlcov/
 
-# Nix
-result
-result-*
-
 # Config and data
 config.yaml
 *.log
