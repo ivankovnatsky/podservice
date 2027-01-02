@@ -216,6 +216,20 @@ class KafkaConfig:
 
 
 @dataclass
+class NotificationsConfig:
+    """Webhook alerts for downloads that failed all retries."""
+
+    # File holding a Discord-compatible webhook URL; alerts are off when unset.
+    webhook_file: Optional[str] = None
+
+    def __post_init__(self):
+        if self.webhook_file is not None:
+            self.webhook_file = os.path.abspath(
+                os.path.expandvars(os.path.expanduser(self.webhook_file))
+            )
+
+
+@dataclass
 class ServiceConfig:
     """Main service configuration."""
 
@@ -224,6 +238,7 @@ class ServiceConfig:
     storage: StorageConfig = field(default_factory=StorageConfig)
     rabbitmq: RabbitMQConfig = field(default_factory=RabbitMQConfig)
     kafka: KafkaConfig = field(default_factory=KafkaConfig)
+    notifications: NotificationsConfig = field(default_factory=NotificationsConfig)
     legacy_urls_file: Optional[str] = None
     log_level: str = "INFO"
 
@@ -277,6 +292,9 @@ def load_config(config_path: Optional[str] = None) -> ServiceConfig:
         kafka_data = data.get("kafka", {})
         kafka = KafkaConfig(**kafka_data)
 
+        notifications_data = data.get("notifications", {})
+        notifications = NotificationsConfig(**notifications_data)
+
         watch_data = data.get("watch", {})
         legacy_urls_file = None
         if watch_data.get("enabled", True) and isinstance(watch_data.get("file"), str):
@@ -291,6 +309,7 @@ def load_config(config_path: Optional[str] = None) -> ServiceConfig:
             storage=storage,
             rabbitmq=rabbitmq,
             kafka=kafka,
+            notifications=notifications,
             legacy_urls_file=legacy_urls_file,
             log_level=data.get("log_level", "INFO"),
         )
@@ -371,6 +390,9 @@ def save_config(config: ServiceConfig, config_path: Optional[str] = None) -> Non
             "topic_partitions": config.kafka.topic_partitions,
             "topic_replication_factor": config.kafka.topic_replication_factor,
             "reconnect_delay": config.kafka.reconnect_delay,
+        },
+        "notifications": {
+            "webhook_file": config.notifications.webhook_file,
         },
         "log_level": config.log_level,
     }

@@ -97,5 +97,11 @@ kafka:
   topic_replication_factor: 1
   reconnect_delay: 5
 
+notifications:
+  # Optional: file holding a Discord-compatible webhook URL; posts one message
+  # per download that failed all retries
+  # webhook_file: "/run/secrets/podservice-webhook"
+  webhook_file: null
+
 # Logging level: DEBUG, INFO, WARNING, ERROR
 log_level: "INFO"

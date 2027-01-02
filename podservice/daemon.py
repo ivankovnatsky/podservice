@@ -29,6 +29,7 @@ from .messaging import (
     RabbitMQConsumer,
     RabbitMQPublisher,
 )
+from .notifications import WebhookNotifier
 from .s3 import S3Mirror
 from .server import PodcastServer
 from .status import RabbitMQStatusProbe
@@ -104,10 +105,11 @@ class PodService:
             self.kafka_topic_manager,
             self.event_store,
         )
+        self.notifier = WebhookNotifier(self.config.notifications)
         self.consumer = RabbitMQConsumer(
             self.config.rabbitmq,
             self.episode_service.process_download,
-            lifecycle_handler=self._emit_lifecycle,
+            lifecycle_handler=self._on_consumer_event,
         )
         self.rabbitmq_status = RabbitMQStatusProbe(self.config.rabbitmq)
         self.kafka_status = KafkaStatusProbe(self.config.kafka, self.event_store)
@@ -197,6 +199,16 @@ class PodService:
         for job in jobs:
             self._emit_lifecycle("download.requested", job)
         return jobs
+
+    def _on_consumer_event(
+        self,
+        event_type: str,
+        job: DownloadJob,
+        detail: Optional[str] = None,
+    ) -> None:
+        self._emit_lifecycle(event_type, job, detail)
+        if event_type == "download.dead_lettered":
+            self.notifier.download_dead_lettered(job)
 
     def _emit_lifecycle(
         self,

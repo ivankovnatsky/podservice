@@ -8,6 +8,7 @@ them through a podcast feed compatible with Apple Podcasts and other players.
 - Flask web interface and REST API
 - Durable RabbitMQ-backed download jobs with confirmed publishing
 - Delayed retries and a dead-letter queue for failed downloads
+- Optional webhook alert for downloads that failed all retries
 - Kafka download lifecycle events with a persistent dashboard projection
 - RabbitMQ, Kafka, and SQLite data-status dashboard at `/status`
 - Audio extraction through yt-dlp and ffmpeg
@@ -128,6 +129,11 @@ kafka:
 
 log_level: "INFO"
 ```
+
+### Failed-download alerts
+
+Set `notifications.webhook_file` to a file holding a Discord-compatible webhook
+URL to get one message per download that failed all retries. Off by default.
 
 ### Public mirror on Cloudflare R2
 
@@ -250,17 +256,18 @@ Episode metadata uses `source_url` and remains compatible with legacy
 
 ```text
 podservice/
-├── cli.py          # Click CLI
-├── config.py       # YAML configuration
-├── daemon.py       # Process lifecycle
-├── downloader.py   # yt-dlp integration
-├── episodes.py     # Download/feed coordination
-├── events.py       # Kafka lifecycle events and SQLite projection
-├── feed.py         # RSS feed and episode model
-├── messaging.py    # RabbitMQ jobs, topology, publisher, and consumer
-├── server.py       # Flask web interface and API
-├── status.py       # Read-only RabbitMQ status probe
-└── utils.py        # Shared utilities
+├── cli.py           # Click CLI
+├── config.py        # YAML configuration
+├── daemon.py        # Process lifecycle
+├── downloader.py    # yt-dlp integration
+├── episodes.py      # Download/feed coordination
+├── events.py        # Kafka lifecycle events and SQLite projection
+├── feed.py          # RSS feed and episode model
+├── messaging.py     # RabbitMQ jobs, topology, publisher, and consumer
+├── notifications.py # Webhook alerts
+├── server.py        # Flask web interface and API
+├── status.py        # Read-only RabbitMQ status probe
+└── utils.py         # Shared utilities
 ```
 
 The main classes are `PodService`, `PodcastServer`, `EpisodeService`,
